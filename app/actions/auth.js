@@ -3,6 +3,30 @@
 import { v4 as uuidv4 } from 'uuid'
 import { pool } from '../lib/db'
 import bcrypt from 'bcrypt'
+import { cookies } from 'next/headers'
+import jwt from 'jsonwebtoken'
+
+// Helper to verify jwt token
+export async function requireAuth(requiredRole) {
+  const cookieStore = await cookies()
+  const token = cookieStore.get('token')?.value
+
+  if (!token) {
+    throw new Error('Unauthorized')
+  }
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET)
+
+    if (requiredRole && decoded.role !== requiredRole) {
+      throw new Error('Forbidden')
+    }
+
+    return decoded
+  } catch (error) {
+    throw new Error('Invalid or expired session')
+  }
+}
 
 export async function signupGymOwner(data) {
   const userId = uuidv4()
@@ -84,6 +108,28 @@ export async function loginUser(data) {
         error: 'Invalid email or password.',
       }
     }
+
+    // Sign a jwt token
+    const token = jwt.sign(
+      {
+        userId: user.user_id,
+        role: user.role,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: '3d' },
+    )
+
+    // Create a cookiestore
+    const cookieStore = await cookies()
+
+    // Save the token in cookieStore
+    cookieStore.set('token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 24,
+    })
 
     return {
       status: 200,

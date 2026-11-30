@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { loginUser } from '../actions/auth'
+import { useRouter } from 'next/navigation'
 
 function LoginForm() {
   const {
@@ -13,6 +14,26 @@ function LoginForm() {
   const [error, setError] = useState()
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const router = useRouter()
+
+  const redirectByRole = async (role) => {
+    switch (role) {
+      case 'gym-owner':
+        router.push('/GymOwnerDashboard')
+        break
+      case 'staff':
+        router.push('/')
+        break
+      case 'trainer':
+        router.push('/')
+        break
+      case 'member':
+        break
+      default:
+        console.error('Invalid role')
+        router.push('/')
+    }
+  }
 
   const submitForm = async (data) => {
     setLoading(true)
@@ -24,6 +45,7 @@ function LoginForm() {
 
       if (res.status === 200) {
         setMessage(res.message)
+        redirectByRole(res.user.role)
       } else {
         setError(res.error)
       }
