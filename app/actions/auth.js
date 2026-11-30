@@ -17,7 +17,7 @@ export async function requireAuth(requiredRole) {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET)
-
+    console.log(decoded)
     if (requiredRole && decoded.role !== requiredRole) {
       throw new Error('Forbidden')
     }
